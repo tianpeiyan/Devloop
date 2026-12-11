@@ -1,0 +1,20 @@
+# Local credentials, runtime state and raw evidence
+.env
+.env.*
+!.env.example
+secrets.env
+*.pem
+*.key
+.agent-autoloop/
+.codex/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+logs/
+local/
+config.local.json
+rules.local.json
+*.local.json
+node_modules/
+.DS_Store
