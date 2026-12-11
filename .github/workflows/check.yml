@@ -1,0 +1,33 @@
+name: Devloop checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Protect established independent checks
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -eu
+          git diff --name-only --diff-filter=MDTR --no-renames "$BASE" HEAD -- tests/ docs/acceptance/ .github/workflows/ > /tmp/changed-gates
+          if test -s /tmp/changed-gates; then
+            cat /tmp/changed-gates
+            exit 1
+          fi
+      - name: Independent acceptance
+        run: node --test tests/*.test.mjs
