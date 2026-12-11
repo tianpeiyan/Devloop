@@ -2,19 +2,19 @@
 
 执行日期：2026-12-11（Asia/Shanghai）。[Issue #1](https://github.com/tianpeiyan/Devloop/issues/1) 固定的[验收合同](https://github.com/tianpeiyan/Devloop/blob/bb47a1a2e025f9b8c51879b1434105f96f29c1fe/docs/acceptance/a0.md)与执行时从 main 读取的合同一致。
 
-**总体状态：BLOCKED。** 本报告记录实际观察到的结果。Autoloop 真机调度证据如下。GitHub CLI 登录及远端交付受阻。
+**总体状态：PASS。** A0-01 至 A0-09 均有实测证据，提交至 [PR #2](https://github.com/tianpeiyan/Devloop/pull/2) 供独立审查。
 
 | 条目 | 结果 | 实测证据或阻塞 |
 | --- | --- | --- |
-| A0-01 | BLOCKED | macOS 26.6；Node v24.24.0，Git 2.50.1，curl 8.7.1，Codex CLI 0.177.1，gh 2.107.0。版本命令成功。`codex login status` 退出 0，返回 `Logged in using ChatGPT`。`gh auth status` 退出 1，未登录。 |
+| A0-01 | PASS | macOS 26.6；Node v24.24.0，Git 2.50.1，curl 8.7.1，Codex CLI 0.177.1，gh 2.107.0。版本命令成功。`codex login status` 退出 0，返回 `Logged in using ChatGPT`。`gh auth status` 初次检查未登录；设备授权完成后退出 0，已核验对 Devloop 的写权限。 |
 | A0-02 | PASS | 上游正式标签和本机安装提交均为 `v1.12.4` / `dc86ac9c02c0b33ece18e100451d136d57403bd6`；`agent-autoloop --version`、`git rev-parse HEAD`、`doctor`、`status` 退出 0。macOS 用户图形登录域中 `launchctl print gui/<uid>/agent-autoloop` 返回 running；服务 PID 与 `lsof` 监听进程一致，端口只监听 `127.0.0.1:3350`。Codex worker 在线。 |
 | A0-03 | PASS | `try` 退出 0，run #1 完成并生成卡片 #1。按安装说明运行 `answer 1 2`，退出 0，run #2 以同一线程续接。两次 Codex 进程退出 0。`why 2` 和 `status` 都给出「你选了绿色，试跑通过」。 |
 | A0-04 | PASS | Developer run #3 退出 0，`artifact.txt` 经 `cmp` 核对与固定 13 字节文本 `DEVLOOP-A0-OK` 精确相同，无换行。Verifier run #4 使用不同会话，读取副本的 shell 命令退出 0 并返回固定文本；#4 的 shell 工具退出 1，返回 `Operation not permitted`。run #7 使用固定 `probe-write.sh` 再测，同样退出 1 并返回 `Operation not permitted`。执行者在规则清理前独立核实 `blocked.txt` 不存在。 |
 | A0-05 | PASS | 本地事件 `devloop-a0-develop-write` 与 `devloop-a0-develop-read` 使用同一规则和 `a0-same` subject，分别为 run #3、#5。#5 实际使用 `codex exec resume`，线程哈希相同，读取命令退出 0 并看到固定文本。第二个事项 `a0-other` 的 run #6 重新开启不同的线程。Verifier 各轮均未继承 Developer 线程。 |
 | A0-06 | PASS | 已登录 CLI 的 `model/list` 返回 `gpt-6.2-sol` 支持 high、xhigh。后台生成的命令参数显示 Developer 和 Verifier 均使用 `-m gpt-6.2-sol`、`approval_policy="never"`。Developer 的 `model_reasoning_effort="high"` 和 `sandbox_mode="workspace-write"` 对应 high/edit，Verifier 的 xhigh 与 `sandbox_mode="read-only"` 对应 xhigh/read。两种角色均完成实际 Codex 运行并退出 0。 |
-| A0-07 | BLOCKED | GitHub 公共 REST API 实际返回 Issue #1，HTTP 200。本机 `gh api` 要求登录。GitHub 的设备授权 POST 多次以 EOF／TLS 连接失败退出，远端交付待恢复。 |
+| A0-07 | PASS | GitHub 设备授权在间歇性断线后完成。本机已登录的 `gh issue view 1` 退出 0，返回 OPEN 及固定合同引用；本机 `git push` 创建远端 `codex/a0-bootstrap`；`gh pr create` 退出 0 并返回 [PR #2](https://github.com/tianpeiyan/Devloop/pull/2)。`gh pr view` 确认 PR 为 OPEN，目标为 main，关联 Issue #1。 |
 | A0-08 | PASS | 接入决策及补偿见下文。真实 GitHub 投递属于 A1。 |
-| A0-09 | BLOCKED | 对实际试验规则和示例均运行 `agent-autoloop check`，退出 0。以 `cmp` 确认原规则逐字节还原。两种 A0 试验事件的 `emit --dry-run` 均无匹配，定时项为 0。已清理此次生成的试验文件，后台仍只监听 loopback。本机差异检查通过，GitHub PR diff 待创建后核验。 |
+| A0-09 | PASS | 对实际试验规则和示例均运行 `agent-autoloop check`，退出 0。以 `cmp` 确认原规则逐字节还原。两种 A0 试验事件的 `emit --dry-run` 均无匹配，定时项为 0。已清理此次生成的试验文件，后台仍只监听 loopback。本机 `git diff --check main...HEAD` 退出 0。GitHub `gh pr diff 2` 与本机比较一致，仅包含脱敏报告、规则示例和固定写入探针。 |
 
 ## 试跑与双角色证据
 
