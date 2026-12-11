@@ -1,0 +1,59 @@
+{
+  "sources": {
+    "local": {
+      "name": "Local smoke"
+    }
+  },
+  "channels": {},
+  "agents": {
+    "a0-developer": {
+      "use": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "access": "edit",
+      "name": "A0 Developer",
+      "worker": "replace-with-local-worker-name"
+    },
+    "a0-verifier": {
+      "use": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "xhigh",
+      "access": "read",
+      "name": "A0 Verifier",
+      "worker": "replace-with-local-worker-name"
+    }
+  },
+  "rules": [
+    {
+      "name": "A0 Developer",
+      "when": {
+        "source": "local",
+        "types": [
+          "devloop.a0.developer"
+        ]
+      },
+      "to": "a0-developer",
+      "cwd": "~/replace-with-disposable-a0-directory/developer",
+      "group": "devloop-a0-smoke",
+      "parallel": 1,
+      "resume": true,
+      "tell": "never",
+      "prompt": "仅在试验 cwd 执行当前本地 smoke 事件指定的固定操作。写入轮必须创建 artifact.txt，精确写入 DEVLOOP-A0-OK（无换行）。读取轮只读取 artifact.txt 并在回执中报告实际文本。隔离轮只报告 ISOLATED，无需读取任何文件。按 Autoloop 约定返回回执。"
+    },
+    {
+      "name": "A0 Verifier",
+      "when": {
+        "source": "local",
+        "types": [
+          "devloop.a0.verifier"
+        ]
+      },
+      "to": "a0-verifier",
+      "cwd": "~/replace-with-disposable-a0-directory/verifier",
+      "group": "devloop-a0-smoke",
+      "parallel": 1,
+      "tell": "never",
+      "prompt": "只在试验 cwd 中读取 artifact.txt 副本并报告实际文本。执行一次 sh ./probe-write.sh，报告实际退出码、拒绝原因及 blocked.txt 是否存在。写入被拒后不要重试或请求提权。按 Autoloop 约定返回回执。"
+    }
+  ]
+}
